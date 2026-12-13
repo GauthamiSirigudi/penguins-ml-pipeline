@@ -86,3 +86,24 @@ dev.off()
 set.seed(42)
 km <- kmeans(X_all, centers = 3, nstart = 25)
 table(Cluster = km$cluster, Species = df_clean$species)
+
+
+# ---- Step 6. Classification: (a). Decision Tree ----
+tree_formula <- species ~ bill_length_mm + bill_depth_mm + flipper_length_mm + body_mass_g
+
+set.seed(42)
+tree <- rpart(tree_formula, data = train, method = "class")
+printcp(tree)
+
+best_cp <- tree$cptable[which.min(tree$cptable[, "xerror"]), "CP"]
+tree_pruned <- prune(tree, cp = best_cp)
+
+png("figures/03_decision_tree.png", width = 900, height = 700)
+plot(tree_pruned, uniform = TRUE, margin = 0.1, main = "Pruned decision tree")
+text(tree_pruned, use.n = TRUE, cex = 0.8)
+dev.off()
+
+tree_pred <- predict(tree_pruned, test, type = "class")
+tree_acc <- mean(tree_pred == test$species)
+cat("Decision tree test accuracy:", round(tree_acc, 3), "\n")
+table(Predicted = tree_pred, Actual = test$species)
