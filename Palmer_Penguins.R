@@ -49,3 +49,23 @@ for (col in num_cols) {
   n_out <- sum(df_clean[[col]] < low | df_clean[[col]] > high)
   cat(col, "outliers:", n_out, "\n")
 }
+
+
+# ---- Step 4. Split and scale ----
+n <- nrow(df_clean)
+set.seed(42)
+train_idx <- sample(1:n, size = round(0.7 * n))
+train <- df_clean[train_idx, ]
+test <- df_clean[-train_idx, ]
+
+train_means <- colMeans(train[, num_cols])
+train_sds <- apply(train[, num_cols], 2, sd)
+
+train_scaled <- train
+test_scaled <- test
+train_scaled[, num_cols] <- scale(train[, num_cols], center = train_means, scale = train_sds)
+test_scaled[, num_cols] <- scale(test[, num_cols], center = train_means, scale = train_sds)
+
+cat("Train rows:", nrow(train), "| Test rows:", nrow(test), "\n")
+round(colMeans(train_scaled[, num_cols]), 3)
+round(colMeans(test_scaled[, num_cols]), 3)
