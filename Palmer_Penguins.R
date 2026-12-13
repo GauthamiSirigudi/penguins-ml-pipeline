@@ -69,3 +69,20 @@ test_scaled[, num_cols] <- scale(test[, num_cols], center = train_means, scale =
 cat("Train rows:", nrow(train), "| Test rows:", nrow(test), "\n")
 round(colMeans(train_scaled[, num_cols]), 3)
 round(colMeans(test_scaled[, num_cols]), 3)
+
+
+# ---- Step 5. Clustering ----
+X_all <- scale(df_clean[, num_cols])
+
+set.seed(42)
+wss <- sapply(1:8, function(k) kmeans(X_all, centers = k, nstart = 25)$tot.withinss)
+
+png("figures/02_elbow_plot.png", width = 800, height = 600)
+plot(1:8, wss, type = "b", pch = 19,
+     xlab = "Number of clusters (k)", ylab = "Within-cluster sum of squares",
+     main = "Elbow method for choosing k")
+dev.off()
+
+set.seed(42)
+km <- kmeans(X_all, centers = 3, nstart = 25)
+table(Cluster = km$cluster, Species = df_clean$species)
