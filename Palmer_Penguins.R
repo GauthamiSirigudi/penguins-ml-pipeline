@@ -107,3 +107,41 @@ tree_pred <- predict(tree_pruned, test, type = "class")
 tree_acc <- mean(tree_pred == test$species)
 cat("Decision tree test accuracy:", round(tree_acc, 3), "\n")
 table(Predicted = tree_pred, Actual = test$species)
+
+
+# ---- Step 6. Classification: (b). kNN with cross-validated k ----
+k_values <- c(1, 3, 5, 7, 9, 11, 15)
+n_folds <- 5
+
+set.seed(42)
+folds <- sample(rep(1:n_folds, length.out = nrow(train_scaled)))
+
+cv_acc <- numeric(length(k_values))
+for (i in seq_along(k_values)) {
+  fold_acc <- numeric(n_folds)
+  for (f in 1:n_folds) {
+    fit_rows <- train_scaled[folds != f, ]
+    val_rows <- train_scaled[folds == f, ]
+    pred <- knn(fit_rows[, num_cols], val_rows[, num_cols],
+                fit_rows$species, k = k_values[i])
+    fold_acc[f] <- mean(pred == val_rows$species)
+  }
+  cv_acc[i] <- mean(fold_acc)
+}
+
+print(data.frame(k = k_values, cv_accuracy = round(cv_acc, 3)))
+best_k <- k_values[which.max(cv_acc)]
+cat("Best k from cross-validation:", best_k, "\n")
+
+png("figures/04_knn_cv.png", width = 800, height = 600)
+plot(k_values, cv_acc, type = "b", pch = 19,
+     xlab = "k (number of neighbours)", ylab = "5-fold CV accuracy (training data)",
+     main = "Choosing k with cross-validation")
+dev.off()
+
+set.seed(42)
+knn_pred <- knn(train_scaled[, num_cols], test_scaled[, num_cols],
+                 train_scaled$species, k = best_k)
+knn_acc <- mean(knn_pred == test_scaled$species)
+cat("kNN test accuracy:", round(knn_acc, 3), "\n")
+table(Predicted = knn_pred, Actual = test_scaled$species)
