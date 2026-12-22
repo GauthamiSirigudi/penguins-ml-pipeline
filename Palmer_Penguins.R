@@ -145,3 +145,26 @@ knn_pred <- knn(train_scaled[, num_cols], test_scaled[, num_cols],
 knn_acc <- mean(knn_pred == test_scaled$species)
 cat("kNN test accuracy:", round(knn_acc, 3), "\n")
 table(Predicted = knn_pred, Actual = test_scaled$species)
+
+
+# ---- Step 7. Evaluation ----
+per_class <- function(pred, actual) {
+  classes <- levels(actual)
+  precision <- sapply(classes, function(cl) sum(pred == cl & actual == cl) / sum(pred == cl))
+  recall <- sapply(classes, function(cl) sum(pred == cl & actual == cl) / sum(actual == cl))
+  data.frame(species = classes, precision = round(precision, 3), recall = round(recall, 3))
+}
+
+tree_eval <- per_class(tree_pred, test$species)
+knn_eval <- per_class(knn_pred, test_scaled$species)
+cat("Decision tree:\n"); print(tree_eval)
+cat("kNN:\n"); print(knn_eval)
+
+recall_mat <- rbind(Tree = tree_eval$recall, kNN = knn_eval$recall)
+colnames(recall_mat) <- tree_eval$species
+
+png("figures/05_recall_by_species.png", width = 800, height = 600)
+barplot(recall_mat, beside = TRUE, ylim = c(0, 1.2),
+        legend.text = TRUE, args.legend = list(x = "topright"),
+        ylab = "Recall", main = "Recall by species: decision tree vs kNN")
+dev.off()
